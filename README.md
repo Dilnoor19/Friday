@@ -1,4 +1,4 @@
-# 🤖 Friday — System AI
+# 🤖 Friday — System AI.
 
 > **This project has evolved.** Friday is the v1 predecessor to [Orion](https://github.com/dilnoor19/orion), a more powerful modular AI assistant. This repo is kept for reference and learning purposes.
 
