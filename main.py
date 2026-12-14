@@ -110,89 +110,281 @@ def chat_with_gemini(prompt):
     except (KeyError, IndexError):
         return "Sorry, I got an unexpected reply."
 
-def get_weather(city="Delhi"):
-    WEATHER_API_KEY = "put your own api key"
-    url = f"https://api.openweathermap.org/data/2.5/weather?q={city}&appid={WEATHER_API_KEY}&units=metric"
+# ---------------------------------------------------------
+# Step 5: Chhote chhote functions
+# ---------------------------------------------------------
+def get_day_name():
+    days = ["Monday", "Tuesday", "Wednesday", "Thursday",
+            "Friday", "Saturday", "Sunday"]
+    return days[datetime.datetime.today().weekday()]
+
+
+def wish_me():
+    hour = datetime.datetime.now().hour
+    now_time = datetime.datetime.now().strftime("%I:%M %p")
+    day = get_day_name()
+
+    if hour < 12:
+        speak(f"Good morning sir, it's {day} and the time is {now_time}.")
+    elif hour < 17:
+        speak(f"Good afternoon sir, it's {day} and the time is {now_time}.")
+    else:
+        speak(f"Good evening sir, it's {day} and the time is {now_time}.")
+
+
+def show_time():
+    now_time = datetime.datetime.now().strftime("%I:%M %p")
+    speak(f"The time is {now_time}")
+
+
+def tell_joke():
+    speak(pyjokes.get_joke())
+
+
+def take_screenshot():
+    pyautogui.screenshot().save("screenshot.png")
+    speak("Screenshot taken.")
+
+
+def search_wikipedia(command):
+    topic = command.replace("wikipedia", "").replace("search", "").replace("for", "").strip()
+    if topic == "":
+        speak("What should I search on Wikipedia?")
+        return
     try:
-        data = requests.get(url).json()
-        if data["cod"] != 200:
-            speak("Sorry, I couldn't fetch the weather.")
-            return
-        desc  = data["weather"][0]["description"]
-        temp  = data["main"]["temp"]
-        hum   = data["main"]["humidity"]
-        wind  = data["wind"]["speed"]
-        speak(f"The weather in {city} is {desc}. Temperature {temp}°C, humidity {hum}%, wind {wind} m/s.")
-    except Exception as e:
+        result = wikipedia.summary(topic, sentences=2)
+        speak(result)
+    except Exception:
+        speak("Sorry, I couldn't find anything on Wikipedia.")
+
+
+def tell_schedule():
+    day = get_day_name().lower()
+
+    week = {
+        "monday": "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, work on personal projects or learn something new.",
+        "tuesday": "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, focus on improving a skill or working on a side project.",
+        "wednesday": "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, read a book, work on a project, or study something useful.",
+        "thursday": "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, review your progress on your projects and plan for the next steps.",
+        "friday": "Hey boss, today you have work from 9am to 5pm. After 6pm, relax a little. Then, from 8pm to 10pm, either socialize, watch something educational, or practice a hobby.",
+        "saturday": "Hey boss, today is a free day! Spend at least 3 hours learning something new or working on a passion project. Do a workout at 7pm. After dinner, unwind, watch something informative, or read.",
+        "sunday": "Boss, today is a rest day. No workout, but make sure to eat well and reflect on the past week. Spend some time planning and preparing for the upcoming week.",
+    }
+
+    speak(week[day])
+
+
+# ---------------------------------------------------------
+# Step 6: Websites aur Apps kholna
+# ---------------------------------------------------------
+websites = {
+    "anime": "https://hianime.to/",
+    "discord": "https://discord.com/",
+    "type test": "https://www.typingtest.com/",
+    "jiocinema": "https://www.jiocinema.com/",
+    "snapchat": "https://web.snapchat.com/",
+    "w3": "https://www.w3schools.com/",
+    "fiverr": "https://www.fiverr.com/",
+    "aifinder": "https://theresanaiforthat.com/",
+    "mxplayer": "https://www.mxplayer.in/",
+    "netflix": "https://www.netflix.com/in/",
+    "c compiler": "https://www.programiz.com/c-programming/online-compiler/",
+    "paper trading": "https://in.tradingview.com/chart/Ovn2F72s/?symbol=BITSTAMP%3ABTCUSD",
+}
+
+apps = {
+    "instagram": "C:/Users/dilno/OneDrive/Desktop/Instagram.lnk",
+    "brave": "C:/Users/dilno/OneDrive/Desktop/Brave.lnk",
+    "spotify": "C:/Users/dilno/OneDrive/Desktop/Spotify.lnk",
+    "whatsapp": "C:/Users/dilno/OneDrive/Desktop/WhatsApp.lnk",
+    "youtube": "C:/Users/dilno/OneDrive/Desktop/YouTube.lnk",
+    "vs code": "C:/Users/dilno/OneDrive/Desktop/Visual Studio Code.lnk",
+    "store": "C:/Users/dilno/OneDrive/Desktop/Microsoft Store.lnk",
+    "chrome": "C:/Users/Public/Desktop/Google Chrome.lnk",
+    "microsoft edge": "C:/Users/Public/Desktop/Microsoft Edge.lnk",
+    "copilot": "C:/Users/dilno/OneDrive/Desktop/Copilot.lnk",
+    "chatgpt": "C:/Users/dilno/OneDrive/Desktop/ChatGPT.lnk",
+    "github": "C:/Users/dilno/OneDrive/Desktop/GitHub.lnk",
+    "camera": "C:/Users/dilno/OneDrive/Desktop/Camera.lnk",
+    "linkedin": "C:/Users/dilno/OneDrive/Desktop/LinkedIn.lnk",
+}
+
+
+def open_website(command):
+    for name in websites:
+        if "open " + name in command:
+            webbrowser.open(websites[name])
+            speak("Opening " + name)
+            return True
+    return False
+
+
+def open_app(command):
+    for name in apps:
+        if "open " + name in command:
+            try:
+                os.startfile(apps[name])
+                speak("Opening " + name)
+            except Exception:
+                speak("Sorry, I couldn't open " + name)
+            return True
+    return False
+
+
+# ---------------------------------------------------------
+# Step 7: Weather, Gaana, News
+# ---------------------------------------------------------
+def get_weather(city="Delhi"):
+    url = ("https://api.openweathermap.org/data/2.5/weather?q=" + city +
+           "&appid=" + WEATHER_API_KEY + "&units=metric")
+    try:
+        data = requests.get(url, timeout=10).json()
+    except Exception:
         speak("I couldn't retrieve the weather details.")
-        print(f"[Error] {e}")
+        return
+
+    # cod success par number 200 hota hai, error par kabhi kabhi string "404"
+    if str(data.get("cod")) != "200":
+        speak("Sorry, I couldn't fetch the weather.")
+        return
+
+    description = data["weather"][0]["description"]
+    temp = data["main"]["temp"]
+    humidity = data["main"]["humidity"]
+    wind = data["wind"]["speed"]
+    speak(f"The weather in {city} is {description}. Temperature {temp} degree Celsius, "
+          f"humidity {humidity} percent, wind {wind} meters per second.")
+
+
+def fix_command(command):
+    # Google kabhi kabhi naam alag likhta hai (jaise "vscode"), unhe theek karte hain
+    fixes = {
+        "visual studio code": "vs code",
+        "vscode": "vs code",
+        "v s code": "vs code",
+        "microsoft store": "store",
+        "chat gpt": "chatgpt",
+        "you tube": "youtube",
+        "whats app": "whatsapp",
+        "what's app": "whatsapp",
+        "linked in": "linkedin",
+        "git hub": "github",
+        "open edge": "open microsoft edge",
+    }
+    for wrong, right in fixes.items():
+        command = command.replace(wrong, right)
+    return command
+
 
 def play_song():
     speak("What song would you like to play?")
     song_name = listen()
+
     if song_name:
+        speak("Playing " + song_name + " on YouTube.")
         kit.playonyt(song_name)
-        speak(f"Playing {song_name} on YouTube.")
     else:
         speak("I couldn't understand the song name.")
 
-def get_news():
-    NEWS_API_KEY = "put your own api key"
-    url = f"https://newsapi.org/v2/top-headlines?country=in&apiKey={NEWS_API_KEY}"
-    try:
-        data     = requests.get(url).json()
-        articles = data.get("articles", [])[:5]
-        for article in articles:
-            speak(article["title"])
-    except Exception as e:
-        speak("Couldn't fetch news.")
-        print(f"[Error] {e}")
 
-# ─────────────────────────────────────────────
-#  MAIN LOOP
-# ─────────────────────────────────────────────
-def command_prompt():
-    wishme()
+def get_news():
+    url = "https://newsapi.org/v2/top-headlines?country=in&apiKey=" + NEWS_API_KEY
+    try:
+        data = requests.get(url, timeout=10).json()
+    except Exception:
+        speak("Couldn't fetch news.")
+        return
+
+    articles = data.get("articles", [])[:5]
+    if len(articles) == 0:
+        speak("I couldn't find any news right now.")
+        return
+
+    speak("Here are the top headlines.")
+    for article in articles:
+        speak(article["title"])
+
+
+# ---------------------------------------------------------
+# Step 8: Main loop
+# ---------------------------------------------------------
+def main():
+    if not check_microphone():
+        print("Microphone nahi mila. 'pip install pyaudio' karo aur mic connect/allow karo.")
+        return
+
+    wish_me()
     speak("Friday is online.")
+
     while True:
         command = listen()
-        if not command:
+
+        if command is None:
+            speak("I can't access the microphone. Please check it.")
+            break
+
+        if command == "":
             continue
-        command = command.lower()
+
+        command = fix_command(command)
+        words = command.split()
 
         if "open " in command:
-            if not open_website(command):
-                if not open_apps(command):
-                    speak("Website or application not found.")
+            if open_website(command) or open_app(command):
+                continue
+            if command.startswith("open"):
+                speak("Website or application not found.")
+                continue
+            # "how to open a bank account" jaisa sawal hai, Gemini ko do
+            speak(chat_with_gemini(command))
+
         elif "something funny" in command or "joke" in command:
-            fun()
-        elif "time" in command:
+            tell_joke()
+
+        elif "time" in words and len(words) <= 5:
             show_time()
+
         elif "schedule" in command:
-            schedule()
+            tell_schedule()
+
         elif "volume up" in command or "increase volume" in command:
-            pyautogui.press("volumeup")
+            pyautogui.press("volumeup", presses=5)
             speak("Volume increased.")
+
         elif "volume down" in command or "decrease volume" in command:
-            pyautogui.press("volumedown")
+            pyautogui.press("volumedown", presses=5)
             speak("Volume decreased.")
-        elif "mute" in command:
+
+        elif "mute" in words:
             pyautogui.press("volumemute")
             speak("Muted.")
+
+        elif "wikipedia" in command:
+            search_wikipedia(command)
+
         elif "weather" in command:
             get_weather()
+
         elif "play song" in command:
             play_song()
+
         elif "take ss" in command or "screenshot" in command:
             take_screenshot()
-        elif "news" in command:
+
+        elif "news" in words:
             get_news()
-        elif "exit" in command or "stop" in command:
+
+        elif ("exit" in words or "stop" in words) and len(words) <= 3:
             speak("Goodbye!")
             break
+
         else:
-            response = chat_with_gemini(command)
-            speak(response)
+            # Kuch match nahi hua to Gemini se pooch lo
+            speak(chat_with_gemini(command))
+
 
 if __name__ == "__main__":
-    command_prompt()
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nFriday closed.")
