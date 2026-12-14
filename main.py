@@ -1,3 +1,6 @@
+# Friday - Simple Voice Assistant
+# Install first:
+# pip install pyttsx3 SpeechRecognition pyaudio pyautogui pyjokes wikipedia pywhatkit requests
 
 import datetime
 import os
@@ -109,6 +112,7 @@ def chat_with_gemini(prompt):
         return answer
     except (KeyError, IndexError):
         return "Sorry, I got an unexpected reply."
+
 
 # ---------------------------------------------------------
 # Step 5: Chhote chhote functions
