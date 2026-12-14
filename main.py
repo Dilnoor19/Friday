@@ -1,21 +1,24 @@
-import datetime
-import time
-import pyautogui
-import pyttsx3
-import speech_recognition as sr
-import webbrowser
-import os
-import requests
-import json
-import pyjokes
-import wikipedia
-import pywhatkit as kit
 
-# ─────────────────────────────────────────────
-#  CONFIG  —  replace with your actual keys
-# ─────────────────────────────────────────────
-API_KEY = "put your own api key"
-URL     = "put your gemini url"
+import datetime
+import os
+import webbrowser
+
+import pyautogui
+import pyjokes
+import pyttsx3
+import pywhatkit as kit
+import requests
+import speech_recognition as sr
+import wikipedia
+
+# ---------------------------------------------------------
+# Step 1: Keys (apni keys yahan daalo)
+# ---------------------------------------------------------
+API_KEY = "put your own api key"      # Gemini API key
+URL = "put your gemini url"           # Gemini model ka generateContent URL
+WEATHER_API_KEY = "put your own api key"   # OpenWeatherMap key
+NEWS_API_KEY = "put your own api key"      # NewsAPI key
+
 
 # ─────────────────────────────────────────────
 #  GEMINI CHATBOT
