@@ -20,162 +20,95 @@ WEATHER_API_KEY = "put your own api key"   # OpenWeatherMap key
 NEWS_API_KEY = "put your own api key"      # NewsAPI key
 
 
-# ─────────────────────────────────────────────
-#  GEMINI CHATBOT
-# ─────────────────────────────────────────────
-def chat_with_gemini(prompt):
-    headers = {"Content-Type": "application/json"}
-    data = {"contents": [{"parts": [{"text": prompt}]}]}
-    response = requests.post(URL, headers=headers, json=data)
-    if response.status_code == 200:
-        result = response.json()
-        try:
-            return result["candidates"][0]["content"]["parts"][0]["text"]
-        except KeyError:
-            return "Error: Unexpected response format."
-    return f"Error {response.status_code}: {response.text}"
-
-# ─────────────────────────────────────────────
-#  TTS ENGINE
-# ─────────────────────────────────────────────
+# ---------------------------------------------------------
+# Step 2: Voice setup (Friday ki awaaz)
+# ---------------------------------------------------------
 engine = pyttsx3.init("sapi5")
 voices = engine.getProperty("voices")
-engine.setProperty('voice', voices[1].id)
-rate = engine.getProperty('rate')
-engine.setProperty('rate', rate - 50)
-volume = engine.getProperty('volume')
-engine.setProperty('volume', volume + 0.25)
+
+# Agar system mein 2 voices hain to second wali use karo, warna pehli
+if len(voices) > 1:
+    engine.setProperty("voice", voices[1].id)
+elif len(voices) == 1:
+    engine.setProperty("voice", voices[0].id)
+
+engine.setProperty("rate", 150)    # speed thodi slow
+engine.setProperty("volume", 1.0)  # volume 0 se 1 tak hota hai
+
 
 def speak(text):
-    print(f"🤖 Friday: {text}")
+    print("Friday:", text)
     engine.say(text)
     engine.runAndWait()
 
-# ─────────────────────────────────────────────
-#  LISTEN
-# ─────────────────────────────────────────────
-def listen():
-    r = sr.Recognizer()
-    with sr.Microphone() as source:
-        r.adjust_for_ambient_noise(source, duration=0.5)
-        print("🎙️ Listening...")
-        audio = r.listen(source, timeout=5, phrase_time_limit=10)
+
+# ---------------------------------------------------------
+# Step 3: Sunna (microphone se command lena)
+# ---------------------------------------------------------
+def check_microphone():
+    # Pehle check karo ki mic mila ya nahi (PyAudio install hona zaroori hai)
     try:
-        return r.recognize_google(audio, language='en-in').lower()
+        names = sr.Microphone.list_microphone_names()
+    except Exception:
+        return False
+    return len(names) > 0
+
+
+def listen():
+    # Return: text (sahi suna), "" (kuch nahi suna), None (mic hi kharab hai)
+    recognizer = sr.Recognizer()
+
+    try:
+        with sr.Microphone() as source:
+            recognizer.adjust_for_ambient_noise(source, duration=0.5)
+            print("Listening...")
+            try:
+                audio = recognizer.listen(source, timeout=5, phrase_time_limit=10)
+            except sr.WaitTimeoutError:
+                # 5 second tak kuch nahi bola, to bas dobara suno
+                return ""
+    except (OSError, AttributeError):
+        return None
+
+    try:
+        text = recognizer.recognize_google(audio, language="en-in")
+        print("You said:", text)
+        return text.lower()
     except sr.UnknownValueError:
         speak("Sorry, I didn't catch that.")
         return ""
+    except sr.RequestError:
+        speak("Internet problem. Please check your connection.")
+        return ""
 
-# ─────────────────────────────────────────────
-#  HELPERS
-# ─────────────────────────────────────────────
-def fun():
-    speak(pyjokes.get_joke())
 
-def take_screenshot():
-    pyautogui.screenshot().save("screenshot.png")
-    speak("Screenshot taken.")
+# ---------------------------------------------------------
+# Step 4: Gemini chatbot
+# ---------------------------------------------------------
+def chat_with_gemini(prompt):
+    if API_KEY.startswith("put") or URL.startswith("put"):
+        return "Please set your Gemini API key and URL in the code first."
 
-def cal_day():
-    day = datetime.datetime.today().weekday() + 1
-    day_dict = {
-        1: "Monday", 2: "Tuesday", 3: "Wednesday",
-        4: "Thursday", 5: "Friday", 6: "Saturday", 7: "Sunday"
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": API_KEY,   # pehle ye key use hi nahi ho rahi thi
     }
-    return day_dict.get(day, "unknown")
+    data = {"contents": [{"parts": [{"text": prompt}]}]}
 
-def wishme():
-    hour = int(datetime.datetime.now().hour)
-    t = time.strftime("%I:%M:%p")
-    day = cal_day()
-    if hour >= 0 and hour <= 12 and 'AM' in t:
-        speak(f"Good morning sir, it's {day} and the time is {t}.")
-    elif hour >= 12 and hour <= 16 and 'PM' in t:
-        speak(f"Good afternoon sir, it's {day} and the time is {t}.")
-    else:
-        speak(f"Good evening sir, it's {day} and the time is {t}.")
-
-def show_time():
-    current_time = datetime.datetime.now().strftime("%H:%M:%S")
-    print(f"Current time: {current_time}")
-    speak(f"Current time: {current_time}")
-
-def search_wikipedia(query):
     try:
-        result = wikipedia.summary(query, sentences=2)
-        speak(result)
-    except Exception:
-        speak("Sorry, I couldn't find anything on Wikipedia.")
+        response = requests.post(URL, headers=headers, json=data, timeout=15)
+    except requests.exceptions.RequestException:
+        return "Sorry, I could not connect to the internet."
 
-def schedule():
-    day = cal_day().lower()
-    week = {
-        "monday":    "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, work on personal projects or learn something new.",
-        "tuesday":   "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, focus on improving a skill or working on a side project.",
-        "wednesday": "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, read a book, work on a project, or study something useful.",
-        "thursday":  "Hey boss, today you have work from 9am to 5pm. After 6pm, do a little workout. Then, from 8pm to 10pm, review your progress on your projects and plan for the next steps.",
-        "friday":    "Hey boss, today you have work from 9am to 5pm. After 6pm, relax a little. Then, from 8pm to 10pm, either socialize, watch something educational, or practice a hobby.",
-        "saturday":  "Hey boss, today is a free day! Spend at least 3 hours learning something new or working on a passion project. Do a workout at 7pm. After dinner, unwind, watch something informative, or read.",
-        "sunday":    "Boss, today is a rest day. No workout, but make sure to eat well and reflect on the past week. Spend some time planning and preparing for the upcoming week."
-    }
-    if day in week:
-        speak(week[day])
+    if response.status_code != 200:
+        return "Sorry, Gemini gave an error. Please check your API key and URL."
 
-def open_website(query):
-    websites = {
-        "anime":         "https://hianime.to/",
-        "discord":       "https://discord.com/",
-        "type test":     "https://www.typingtest.com/",
-        "jiocinema":     "https://www.jiocinema.com/",
-        "snapchat":      "https://web.snapchat.com/",
-        "w3":            "https://www.w3schools.com/",
-        "fiverr":        "https://www.fiverr.com/",
-        "aifinder":      "https://theresanaiforthat.com/",
-        "mxplayer":      "https://www.mxplayer.in/",
-        "netflix":       "https://www.netflix.com/in/",
-        "c compiler":    "https://www.programiz.com/c-programming/online-compiler/",
-        "paper trading": "https://in.tradingview.com/chart/Ovn2F72s/?symbol=BITSTAMP%3ABTCUSD",
-    }
-    query = query.lower()
-    for name, url in websites.items():
-        if f"open {name}" in query:
-            try:
-                webbrowser.open(url)
-                speak(f"Opening {name}.")
-            except Exception as e:
-                speak(f"Sorry, I couldn't open {name}.")
-                print(f"[Error] {e}")
-            return True
-    return False
-
-def open_apps(query):
-    apps = {
-        "instagram":      "C:/Users/dilno/OneDrive/Desktop/Instagram.lnk",
-        "brave":          "C:/Users/dilno/OneDrive/Desktop/Brave.lnk",
-        "spotify":        "C:/Users/dilno/OneDrive/Desktop/Spotify.lnk",
-        "whatsapp":       "C:/Users/dilno/OneDrive/Desktop/WhatsApp.lnk",
-        "youtube":        "C:/Users/dilno/OneDrive/Desktop/YouTube.lnk",
-        "vs code":        "C:/Users/dilno/OneDrive/Desktop/Visual Studio Code.lnk",
-        "store":          "C:/Users/dilno/OneDrive/Desktop/Microsoft Store.lnk",
-        "chrome":         "C:/Users/Public/Desktop/Google Chrome.lnk",
-        "microsoft edge": "C:/Users/Public/Desktop/Microsoft Edge.lnk",
-        "copilot":        "C:/Users/dilno/OneDrive/Desktop/Copilot.lnk",
-        "chatgpt":        "C:/Users/dilno/OneDrive/Desktop/ChatGPT.lnk",
-        "github":         "C:/Users/dilno/OneDrive/Desktop/GitHub.lnk",
-        "camera":         "C:/Users/dilno/OneDrive/Desktop/Camera.lnk",
-        "linkedin":       "C:/Users/dilno/OneDrive/Desktop/LinkedIn.lnk",
-    }
-    query = query.lower()
-    for name, path in apps.items():
-        if f"open {name}" in query:
-            try:
-                os.startfile(path)
-                speak(f"Opening {name}.")
-            except Exception as e:
-                speak(f"Sorry, I couldn't open {name}.")
-                print(f"[Error] {e}")
-            return True
-    return False
+    try:
+        answer = response.json()["candidates"][0]["content"]["parts"][0]["text"]
+        answer = answer.replace("*", "")   # taaki Friday star-star na bole
+        return answer
+    except (KeyError, IndexError):
+        return "Sorry, I got an unexpected reply."
 
 def get_weather(city="Delhi"):
     WEATHER_API_KEY = "put your own api key"
